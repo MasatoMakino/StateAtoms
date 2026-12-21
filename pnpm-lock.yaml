@@ -177,7 +177,7 @@ importers:
         version: 5.0.4
       fast-equals:
         specifier: ^6.0.4
-        version: 6.4.3
+        version: 6.4.4
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -584,8 +584,8 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
-  fast-equals@6.4.3:
-    resolution: {integrity: sha512-dn8YBkGiKgFpSyBywebzp7gOG/gTOTTxuFVTyaTM8QtDwUimT/vB5CIOhXYO7abvEXQ5yUAInd79VT7XFNcpcw==}
+  fast-equals@6.4.4:
+    resolution: {integrity: sha512-/vnng5tjhhCKynETvbDGPQi8hYr1owoZLZZTjQ9+xnTKC55Fhz1MQBo79O4vyaFI3kR8AfkN1BpLpGq8LGPkkQ==}
     engines: {node: '>=6.0.0'}
 
   fdir@6.5.0:
@@ -1080,7 +1080,7 @@ snapshots:
 
   expect-type@1.4.0: {}
 
-  fast-equals@6.4.3: {}
+  fast-equals@6.4.4: {}
 
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
