@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { Atom } from "../src/index.js";
 
 describe("Atom - Core reactive primitive value management", () => {

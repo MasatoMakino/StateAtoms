@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AtomContainer } from "../src/index.js";
 import { SimpleAtomContainer } from "./SimpleAtomContainer.js";
 
@@ -17,38 +17,26 @@ describe("AtomContainer - Event Propagation Order Specification", () => {
       {
         name: "parent-first",
         setup: (container: NestedContainer, eventOrder: string[]) => {
-          container.on("beforeChange", () =>
-            eventOrder.push("parent-beforeChange"),
-          );
+          container.on("beforeChange", () => eventOrder.push("parent-beforeChange"));
           container.on("change", () => eventOrder.push("parent-change"));
-          container.child.on("beforeChange", () =>
-            eventOrder.push("child-beforeChange"),
-          );
+          container.child.on("beforeChange", () => eventOrder.push("child-beforeChange"));
           container.child.on("change", () => eventOrder.push("child-change"));
         },
       },
       {
         name: "child-first",
         setup: (container: NestedContainer, eventOrder: string[]) => {
-          container.child.on("beforeChange", () =>
-            eventOrder.push("child-beforeChange"),
-          );
+          container.child.on("beforeChange", () => eventOrder.push("child-beforeChange"));
           container.child.on("change", () => eventOrder.push("child-change"));
-          container.on("beforeChange", () =>
-            eventOrder.push("parent-beforeChange"),
-          );
+          container.on("beforeChange", () => eventOrder.push("parent-beforeChange"));
           container.on("change", () => eventOrder.push("parent-change"));
         },
       },
       {
         name: "interleaved",
         setup: (container: NestedContainer, eventOrder: string[]) => {
-          container.on("beforeChange", () =>
-            eventOrder.push("parent-beforeChange"),
-          );
-          container.child.on("beforeChange", () =>
-            eventOrder.push("child-beforeChange"),
-          );
+          container.on("beforeChange", () => eventOrder.push("parent-beforeChange"));
+          container.child.on("beforeChange", () => eventOrder.push("child-beforeChange"));
           container.on("change", () => eventOrder.push("parent-change"));
           container.child.on("change", () => eventOrder.push("child-change"));
         },

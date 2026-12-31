@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Atom, AtomContainer } from "../src/index.js";
 
 type LeafData = { value: number };
@@ -47,9 +47,7 @@ describe("AtomContainer restore validation - a rejected input writes no atom", (
     const onChange = vi.fn();
     root.on("change", onChange);
 
-    expect(() => root.fromObject(untyped({ count: 1, middle: null }))).toThrow(
-      TypeError,
-    );
+    expect(() => root.fromObject(untyped({ count: 1, middle: null }))).toThrow(TypeError);
     expect(root.count.value).toBe(0);
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -57,9 +55,9 @@ describe("AtomContainer restore validation - a rejected input writes no atom", (
   it("fromObject() throws for an undefined grandchild container without writing any atom", () => {
     const root = new Root();
 
-    expect(() =>
-      root.fromObject(untyped({ count: 1, middle: { leaf: undefined } })),
-    ).toThrow(TypeError);
+    expect(() => root.fromObject(untyped({ count: 1, middle: { leaf: undefined } }))).toThrow(
+      TypeError,
+    );
     expect(root.count.value).toBe(0);
   });
 
@@ -76,9 +74,7 @@ describe("AtomContainer restore validation - a rejected input writes no atom", (
     const onHistoryChange = vi.fn();
     root.on("historyChange", onHistoryChange);
 
-    expect(() => root.load(untyped({ count: 2, middle: null }))).toThrow(
-      TypeError,
-    );
+    expect(() => root.load(untyped({ count: 2, middle: null }))).toThrow(TypeError);
     expect(root.count.value).toBe(1);
     expect(onHistoryChange).not.toHaveBeenCalled();
     root.undo();
@@ -103,9 +99,7 @@ describe("AtomContainer restore validation - a rejected input writes no atom", (
     const root = new Growing();
     root.grow();
 
-    expect(() => root.fromObject({ count: 1, extra: null } as never)).toThrow(
-      TypeError,
-    );
+    expect(() => root.fromObject({ count: 1, extra: null } as never)).toThrow(TypeError);
     expect(root.count.value).toBe(0);
   });
 
@@ -118,9 +112,7 @@ describe("AtomContainer restore validation - a rejected input writes no atom", (
     }
     const root = new Unconnected();
 
-    expect(() => root.fromObject(untyped({ count: 1, middle: null }))).toThrow(
-      TypeError,
-    );
+    expect(() => root.fromObject(untyped({ count: 1, middle: null }))).toThrow(TypeError);
     expect(root.count.value).toBe(0);
   });
 });

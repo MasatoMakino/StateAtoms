@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { Atom, AtomContainer } from "../src/index.js";
 import { SimpleAtomContainer } from "./SimpleAtomContainer.js";
 
@@ -170,9 +170,7 @@ describe("AtomContainer.history - Undo/redo state management and history clearin
 
     container.undo();
     expect(spyChange).toHaveBeenCalledTimes(1);
-    expect(spyChange).toHaveBeenCalledWith(
-      expect.objectContaining({ valueFrom: 20, value: 1 }),
-    );
+    expect(spyChange).toHaveBeenCalledWith(expect.objectContaining({ valueFrom: 20, value: 1 }));
   });
 
   it("treats repeated writes to one atom before addHistory as one step, so undo of a slider drag returns to the value before the drag", () => {
@@ -280,17 +278,13 @@ describe("AtomContainer.history - Undo/redo state management and history clearin
   });
 
   it("accepts Infinity as maxHistory, so callers can set no limit through the object form", () => {
-    expect(
-      () => new SimpleAtomContainer({ useHistory: { maxHistory: Infinity } }),
-    ).not.toThrow();
+    expect(() => new SimpleAtomContainer({ useHistory: { maxHistory: Infinity } })).not.toThrow();
   });
 
   it.each([0, -1, 1.5, Number.NaN])(
     "throws RangeError for maxHistory %s, so an invalid limit fails at construction instead of corrupting history later",
     (maxHistory) => {
-      expect(
-        () => new SimpleAtomContainer({ useHistory: { maxHistory } }),
-      ).toThrow(RangeError);
+      expect(() => new SimpleAtomContainer({ useHistory: { maxHistory } })).toThrow(RangeError);
     },
   );
 });

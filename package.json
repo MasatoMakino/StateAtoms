@@ -2,45 +2,44 @@
   "name": "@masatomakino/state-atoms",
   "version": "0.3.1",
   "description": "StateAtoms is a lightweight state management library for TypeScript.",
+  "homepage": "https://github.com/MasatoMakino/StateAtoms#readme",
+  "bugs": {
+    "url": "https://github.com/MasatoMakino/StateAtoms/issues"
+  },
+  "license": "MIT",
+  "author": "MasatoMakino <makino.masato.g@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MasatoMakino/StateAtoms.git"
+  },
+  "files": [
+    "esm"
+  ],
   "type": "module",
+  "types": "./esm/index.d.ts",
   "exports": {
     ".": {
       "types": "./esm/index.d.ts",
       "default": "./esm/index.js"
     }
   },
-  "types": "./esm/index.d.ts",
-  "files": [
-    "esm"
-  ],
   "scripts": {
-    "test": "vitest run",
-    "coverage": "vitest run --coverage",
+    "test": "vp test run",
+    "coverage": "vp test run --coverage",
     "build": "tsc",
-    "lint": "biome check .",
-    "pre-commit": "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true"
+    "lint": "vp check",
+    "pre-commit": "vp check --fix --no-error-on-unmatched-pattern"
   },
-  "packageManager": "pnpm@12.16.1",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/MasatoMakino/StateAtoms.git"
-  },
-  "author": "MasatoMakino <makino.masato.g@gmail.com>",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/MasatoMakino/StateAtoms/issues"
-  },
-  "homepage": "https://github.com/MasatoMakino/StateAtoms#readme",
   "devDependencies": {
-    "@biomejs/biome": "2.6.12",
-    "@vitest/coverage-istanbul": "^5.1.2",
+    "@vitest/coverage-istanbul": "catalog:",
     "eventemitter3": "^5.0.1",
     "fast-equals": "^6.0.4",
     "typescript": "^7.0.2",
-    "vitest": "5.1.2"
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "eventemitter3": "^5.0.1",
     "fast-equals": "^6.0.4"
-  }
+  },
+  "packageManager": "pnpm@12.16.1"
 }

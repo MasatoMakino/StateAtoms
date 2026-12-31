@@ -16,6 +16,6 @@ devcontainer exec --workspace-folder . pnpm test
 # Type-check
 devcontainer exec --workspace-folder . pnpm run build --noEmit
 
-# Lint and check the format
+# Check the format, the lint rules, and the types
 devcontainer exec --workspace-folder . pnpm run lint
 ```

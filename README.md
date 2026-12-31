@@ -200,12 +200,9 @@ function isAppStateInput(input: unknown): input is Partial<AppState> {
   const { user, settings } = input;
   return (
     (!("user" in input) ||
-      (isRecord(user) &&
-        typeof user.name === "string" &&
-        typeof user.age === "number")) &&
+      (isRecord(user) && typeof user.name === "string" && typeof user.age === "number")) &&
     (!("count" in input) || typeof input.count === "number") &&
-    (!("settings" in input) ||
-      (isRecord(settings) && typeof settings.theme === "string"))
+    (!("settings" in input) || (isRecord(settings) && typeof settings.theme === "string"))
   );
 }
 
@@ -440,10 +437,7 @@ class MyContainer extends AtomContainer<{ count: number; active: boolean }> {
 interface CustomEvents extends AtomEvents<unknown> {
   customEvent: (data: string) => void;
 }
-class CustomContainer extends AtomContainer<
-  { count: number; active: boolean },
-  CustomEvents
-> {
+class CustomContainer extends AtomContainer<{ count: number; active: boolean }, CustomEvents> {
   // Custom event types with explicit specification
 }
 ```
@@ -466,8 +460,8 @@ pnpm run coverage  # Run tests with coverage
 ### Code Quality
 
 ```bash
-pnpm exec biome check   # Lint and format check
-pnpm exec biome format  # Format code
+pnpm run lint     # Check the format, the lint rules, and the types
+pnpm exec vp fmt  # Format code
 ```
 
 ## License
