@@ -4,7 +4,6 @@ import { Atom } from "../src/index.js";
 describe("Atom - Core reactive primitive value management", () => {
   it("value returns the initial value passed to the constructor until the first assignment", () => {
     const atom = new Atom(1);
-    expect(atom).toBeDefined();
     expect(atom.value).toBe(1);
   });
 
@@ -37,7 +36,6 @@ describe("Atom - Core reactive primitive value management", () => {
       const spy = vi.fn();
       atom.on("change", spy);
 
-      // NaN !== NaN, so the assignment counts as a change.
       atom.value = NaN;
       expect(spy).toHaveBeenCalled();
     });
@@ -57,7 +55,7 @@ describe("Atom - Core reactive primitive value management", () => {
 
       numberAtom.value = 42;
       stringAtom.value = "hello";
-      objectAtom.value = obj; // Same reference
+      objectAtom.value = obj;
 
       for (const spy of spies) {
         expect(spy).not.toHaveBeenCalled();
@@ -93,7 +91,6 @@ describe("Atom - Core reactive primitive value management", () => {
       const spy = vi.fn();
       atom.on("change", spy);
 
-      // The two Date instances hold the same timestamp.
       atom.value = date2;
       expect(spy).toHaveBeenCalled();
       expect(atom.value).toBe(date2);
