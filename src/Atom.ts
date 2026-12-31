@@ -152,18 +152,11 @@ export class Atom<T> extends EventEmitter<AtomEvents<T>> {
    * Subclasses can override this method.
    */
   protected updateValue(oldValue: T, newValue: T) {
-    const args = {
-      from: this,
-      value: newValue,
-      valueFrom: oldValue,
-    };
-    this.emit("beforeChange", {
-      ...args,
-    });
+    // Each event gets its own object, so a listener that writes to one does
+    // not change what the listeners of the other event receive.
+    this.emit("beforeChange", { from: this, value: newValue, valueFrom: oldValue });
     this._value = newValue;
-    this.emit("change", {
-      ...args,
-    });
+    this.emit("change", { from: this, value: newValue, valueFrom: oldValue });
   }
 
   /**
