@@ -19,5 +19,3 @@ devcontainer exec --workspace-folder . pnpm run build --noEmit
 # Lint and check the format
 devcontainer exec --workspace-folder . pnpm run lint
 ```
-
-Biome formats and lints the code.
