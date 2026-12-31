@@ -12,6 +12,17 @@ type HistoryEntry = readonly unknown[];
 
 const EMPTY_HISTORY_ENTRY: HistoryEntry = [];
 
+function hasListener(
+  member: Atom<unknown> | AtomContainer,
+  event: keyof AtomEvents<unknown>,
+  listener: unknown,
+): boolean {
+  // listeners() allocates an array, and a new member has no listeners.
+  return (
+    member.listenerCount(event) > 0 && (member.listeners(event) as unknown[]).includes(listener)
+  );
+}
+
 /**
  * Configuration options for AtomContainer instances.
  *
@@ -285,19 +296,15 @@ export class AtomContainer<
   }
 
   private add(value: Atom<unknown> | AtomContainer) {
-    const beforeChangeListeners = value.listeners("beforeChange");
-    const changeListeners = value.listeners("change");
-    const addHistoryListeners = value.listeners("addHistory");
-
-    if (!beforeChangeListeners.includes(this._beforeChangeListener)) {
+    if (!hasListener(value, "beforeChange", this._beforeChangeListener)) {
       value.on("beforeChange", this._beforeChangeListener);
     }
 
-    if (!changeListeners.includes(this._changeListener)) {
+    if (!hasListener(value, "change", this._changeListener)) {
       value.on("change", this._changeListener);
     }
 
-    if (!addHistoryListeners.includes(this._addHistoryListener)) {
+    if (!hasListener(value, "addHistory", this._addHistoryListener)) {
       value.on("addHistory", this._addHistoryListener);
     }
   }
