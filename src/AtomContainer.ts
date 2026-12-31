@@ -10,6 +10,8 @@ import { InitValidationHelper } from "./utils/InitValidationHelper.js";
  */
 type HistoryEntry = readonly unknown[];
 
+const EMPTY_HISTORY_ENTRY: HistoryEntry = [];
+
 /**
  * Configuration options for AtomContainer instances.
  *
@@ -147,14 +149,15 @@ export class AtomContainer<
   /**
    * Entry i holds the changes from history state i - 1 to state i. Entry 0
    * is never read, because undo cannot move before state 0. addHistory()
-   * empties it to release references after it discards the oldest entry.
+   * keeps it empty, so it holds no references to discarded values.
    */
   private _history: HistoryEntry[] = [];
 
   /**
    * Values at the current history state of the atoms written since then.
+   * Created on the first record, so a container without history holds no map.
    */
-  private _pendingChanges = new Map<Atom<unknown>, unknown>();
+  private _pendingChanges: Map<Atom<unknown>, unknown> | undefined;
 
   private _historyIndex = -1;
   private _useHistory: boolean;
@@ -169,8 +172,11 @@ export class AtomContainer<
   private _beforeChangeListener = (arg: AtomEventArgs<unknown>) => {
     // Record before the write, so a listener that throws or writes again
     // cannot hide a change from history.
-    if (this._useHistory && !this._pendingChanges.has(arg.from)) {
-      this._pendingChanges.set(arg.from, arg.valueFrom);
+    if (this._useHistory) {
+      this._pendingChanges ??= new Map();
+      if (!this._pendingChanges.has(arg.from)) {
+        this._pendingChanges.set(arg.from, arg.valueFrom);
+      }
     }
     this.emit("beforeChange", arg);
   };
@@ -337,21 +343,34 @@ export class AtomContainer<
 
     this.trackHistoryChange(() => {
       this._historyIndex++;
-      this._history.splice(this._historyIndex);
-      const changes: unknown[] = [];
-      for (const [atom, valueFrom] of this._pendingChanges) {
-        if (atom.value !== valueFrom) {
-          changes.push(atom, valueFrom, atom.value);
-        }
-      }
-      this._history.push(changes);
-      this._pendingChanges = new Map();
+      this._history.length = this._historyIndex;
+      this._history.push(
+        this._historyIndex === 0 ? EMPTY_HISTORY_ENTRY : this.collectPendingChanges(),
+      );
+      this._pendingChanges?.clear();
       if (this._history.length > this._maxHistory) {
         this._history.shift();
         this._historyIndex--;
+        this._history[0] = EMPTY_HISTORY_ENTRY;
       }
-      this._history[0] = [];
     });
+  }
+
+  private collectPendingChanges(): HistoryEntry {
+    const pending = this._pendingChanges;
+    if (pending === undefined || pending.size === 0) {
+      return EMPTY_HISTORY_ENTRY;
+    }
+    const changes: unknown[] = [];
+    for (const [atom, valueFrom] of pending) {
+      const value = atom.value;
+      if (value !== valueFrom) {
+        changes.push(atom, valueFrom, value);
+      }
+    }
+    // slice() drops the spare capacity of push(), which the history entry
+    // would retain.
+    return changes.slice();
   }
 
   /**
@@ -450,16 +469,20 @@ export class AtomContainer<
    */
   private restoreHistory(changes: HistoryEntry, side: "valueFrom" | "value") {
     // Merge into one target per atom, so each atom emits at most one change.
-    const targets = new Map(this._pendingChanges);
+    // The merge also keeps atoms that a throwing listener leaves unwritten in
+    // the pending changes.
+    this._pendingChanges ??= new Map();
+    const pending = this._pendingChanges;
     const offset = side === "valueFrom" ? 1 : 2;
     for (let i = 0; i < changes.length; i += 3) {
-      targets.set(changes[i] as Atom<unknown>, changes[i + offset]);
+      pending.set(changes[i] as Atom<unknown>, changes[i + offset]);
     }
-    // Targets are the values at the new history state. Seeding them keeps
-    // atoms that a throwing listener leaves unwritten in the pending changes.
-    this._pendingChanges = new Map(targets);
-    for (const [atom, value] of targets) {
-      atom.value = value;
+    // Copy the targets, because listeners can add or clear pending changes
+    // during the writes.
+    const atoms = [...pending.keys()];
+    const targets = [...pending.values()];
+    for (let i = 0; i < atoms.length; i++) {
+      atoms[i].value = targets[i];
     }
   }
 
