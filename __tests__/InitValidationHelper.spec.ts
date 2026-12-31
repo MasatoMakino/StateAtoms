@@ -14,17 +14,6 @@ describe("InitValidationHelper", () => {
   });
 
   describe("Warning Behavior", () => {
-    it("should warn when operation called before initialization", () => {
-      const helper = new InitValidationHelper("TestContainer");
-      const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-      helper.validateInitialized("fromObject");
-
-      expect(consoleSpy).toHaveBeenCalledTimes(1);
-
-      consoleSpy.mockRestore();
-    });
-
     it("should not warn when operation called after initialization", () => {
       const helper = new InitValidationHelper("TestContainer");
       const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -48,32 +37,6 @@ describe("InitValidationHelper", () => {
       expect(consoleSpy).toHaveBeenCalledTimes(1);
       expect(consoleSpy).toHaveBeenCalledWith(
         expect.stringContaining("TestContainer.fromObject()"),
-      );
-
-      consoleSpy.mockRestore();
-    });
-
-    it("should include operation name in warning message", () => {
-      const helper = new InitValidationHelper("UserContainer");
-      const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-      helper.validateInitialized("addHistory");
-
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining("UserContainer.addHistory()"),
-      );
-
-      consoleSpy.mockRestore();
-    });
-
-    it("should include container name in warning message", () => {
-      const helper = new InitValidationHelper("CustomContainer");
-      const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-      helper.validateInitialized("fromObject");
-
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining("CustomContainer.fromObject()"),
       );
 
       consoleSpy.mockRestore();

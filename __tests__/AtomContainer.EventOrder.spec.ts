@@ -1,25 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  Atom,
-  AtomContainer,
-  type AtomContainerOptions,
-} from "../src/index.js";
+import { AtomContainer } from "../src/index.js";
+import { SimpleAtomContainer } from "./SimpleAtomContainer.js";
 
-class SimpleAtomContainer extends AtomContainer {
-  readonly atom1 = new Atom(1);
-  readonly atom2 = new Atom(2);
-  constructor(options?: AtomContainerOptions) {
-    super(options);
-    this.connectMemberAtoms();
-  }
-}
-
-/**
- * Listeners run in this priority: event type (beforeChange before change),
- * then container hierarchy (parent before child), then registration order
- * within one container. A parent re-emits a child event as soon as it
- * receives it.
- */
 describe("AtomContainer - Event Propagation Order Specification", () => {
   it("parent listeners run before child listeners for every registration order, because a parent re-emits a child event as soon as it receives it", () => {
     class NestedContainer extends AtomContainer {

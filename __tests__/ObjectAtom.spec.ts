@@ -5,7 +5,6 @@ describe("ObjectAtom - Deep equality comparison for object values using fast-equ
   it("value returns the object passed to the constructor", () => {
     const initialValue = { name: "John", age: 30 };
     const atom = new ObjectAtom(initialValue);
-    expect(atom).toBeDefined();
     expect(atom.value).toEqual(initialValue);
   });
 
@@ -117,7 +116,7 @@ describe("ObjectAtom - Deep equality comparison for object values using fast-equ
 
     it("function properties compare by reference, so a different function instance with the same body emits change", () => {
       const func1 = () => "hello";
-      const func2 = () => "hello"; // Different function instance
+      const func2 = () => "hello";
 
       const atom = new ObjectAtom({ action: func1, value: 42 });
       const spy = vi.fn();
@@ -210,7 +209,6 @@ describe("ObjectAtom - Deep equality comparison for object values using fast-equ
       const spy = vi.fn();
       atom.on("change", spy);
 
-      // Different instances with the same property values
       atom.value = { user: user2 };
       expect(spy).not.toHaveBeenCalled();
 
@@ -227,7 +225,6 @@ describe("ObjectAtom - Deep equality comparison for object values using fast-equ
       const spy = vi.fn();
       atom.on("change", spy);
 
-      // Error instances with the same message differ in their stack traces.
       atom.value = { lastError: error2 };
       expect(spy).toHaveBeenCalledTimes(1);
       spy.mockClear();
