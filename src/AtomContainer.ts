@@ -73,8 +73,7 @@ export type AtomContainerOptionsLegacy = {
  * @since 0.1.0
  */
 export type AtomContainerOptions =
-  | AtomContainerOptionsModern
-  | AtomContainerOptionsLegacy;
+  AtomContainerOptionsModern | AtomContainerOptionsLegacy;
 
 /**
  * Holds Atoms and AtomContainers as members and re-emits their
