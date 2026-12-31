@@ -493,11 +493,14 @@ export class AtomContainer<
    */
   toObject(): DataType {
     const obj = {} as Record<string, unknown>;
-    for (const [key, value] of Object.entries(this)) {
-      if (value instanceof AtomContainer && !value.skipSerialization) {
-        obj[key] = value.toObject();
-      } else if (value instanceof Atom && !value.skipSerialization) {
-        obj[key] = value.value;
+    for (const key of Object.keys(this)) {
+      const member = (this as Record<string, unknown>)[key];
+      if (member instanceof Atom) {
+        if (!member.skipSerialization) {
+          obj[key] = member.value;
+        }
+      } else if (member instanceof AtomContainer && !member.skipSerialization) {
+        obj[key] = member.toObject();
       }
     }
     return obj as DataType;
@@ -556,13 +559,16 @@ export class AtomContainer<
   }
 
   private applyObject(obj: object): void {
-    for (const [key, value] of Object.entries(obj)) {
-      const member = (this as Record<typeof key, unknown>)[key];
-      if (member instanceof AtomContainer) {
+    // Read every value before the first write, because a listener can change obj.
+    const keys = Object.keys(obj);
+    const values = Object.values(obj);
+    for (let i = 0; i < keys.length; i++) {
+      const member = (this as Record<string, unknown>)[keys[i]];
+      if (member instanceof Atom) {
+        member.value = values[i];
+      } else if (member instanceof AtomContainer) {
         member._initValidator.validateInitialized("fromObject");
-        member.applyObject(value);
-      } else if (member instanceof Atom) {
-        member.value = value;
+        member.applyObject(values[i]);
       }
     }
   }
