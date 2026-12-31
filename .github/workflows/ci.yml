@@ -28,7 +28,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
-      - name: Run Biome
-        run: pnpm exec biome ci .
-      - run: pnpm exec vitest --run
+      - name: Check the format, the lint rules, and the types
+        run: pnpm run lint
+      - run: pnpm test
       - run: pnpm run build --noEmit

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { Atom, AtomContainer } from "../src/index.js";
 
 class UninitializedContainer extends AtomContainer<{
@@ -46,10 +46,7 @@ const createUninitializedContainerWithSpy = () => {
   return { container, consoleSpy };
 };
 
-const expectWarningMessage = (
-  consoleSpy: ReturnType<typeof vi.spyOn>,
-  methodName: string,
-) => {
+const expectWarningMessage = (consoleSpy: ReturnType<typeof vi.spyOn>, methodName: string) => {
   expect(consoleSpy).toHaveBeenCalledWith(
     expect.stringContaining(`UninitializedContainer.${methodName}()`),
   );

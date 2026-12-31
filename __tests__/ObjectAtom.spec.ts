@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ObjectAtom } from "../src/index.js";
 
 describe("ObjectAtom - Deep equality comparison for object values using fast-equals", () => {

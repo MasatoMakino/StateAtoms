@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AtomContainer } from "../src/index.js";
 import { SimpleAtomContainer } from "./SimpleAtomContainer.js";
 
@@ -39,11 +39,7 @@ describe("AtomContainer.historyChange - Undo/redo availability and history chang
     const container = new SimpleAtomContainer({ useHistory: true });
     const states: [number, boolean, boolean][] = [];
     container.on("historyChange", () => {
-      states.push([
-        container.atom1.value,
-        container.canUndo(),
-        container.canRedo(),
-      ]);
+      states.push([container.atom1.value, container.canUndo(), container.canRedo()]);
     });
 
     container.atom1.value = 5;

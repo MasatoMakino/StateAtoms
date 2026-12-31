@@ -60,12 +60,8 @@ mode = "comment"
 name = "default"
 default = true
 
-
 [[plugin]]
 name = "actionlint"
-
-[[plugin]]
-name = "biome"
 
 [[plugin]]
 name = "checkov"
@@ -89,10 +85,7 @@ mode = "comment"
 
 [[plugin]]
 name = "trivy"
-drivers = [
-  "config",
-  "fs-vuln",
-]
+drivers = ["config", "fs-vuln"]
 
 [[plugin]]
 name = "trufflehog"

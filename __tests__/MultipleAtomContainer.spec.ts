@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { Atom, AtomContainer, ObjectAtom } from "../src/index.js";
 import { SimpleAtomContainer } from "./SimpleAtomContainer.js";
 
@@ -65,9 +65,7 @@ describe("MultipleAtomContainer - Nested container hierarchies and event propaga
 
   it("should restore nested container state from hierarchical JSON with fromJson()", () => {
     const atomContainer = new MultipleAtomContainer();
-    atomContainer.fromJson(
-      `{"atom1":21,"atom2":31,"atomContainer":{"atom1":41,"atom2":51}}`,
-    );
+    atomContainer.fromJson(`{"atom1":21,"atom2":31,"atomContainer":{"atom1":41,"atom2":51}}`);
     expect(atomContainer.atom1.value).toBe(21);
     expect(atomContainer.atom2.value).toBe(31);
     expect(atomContainer.atomContainer.atom1.value).toBe(41);
