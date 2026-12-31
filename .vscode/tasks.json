@@ -72,20 +72,7 @@
         "panel": "new",
         "showReuseMessage": false
       },
-      "detail": "Run pre-commit formatting inside Dev Container via devcontainer exec"
-    },
-    {
-      "type": "shell",
-      "command": "devcontainer exec --workspace-folder . pnpm run pre-push",
-      "group": "test",
-      "problemMatcher": [],
-      "label": "Dev Container: pre-push",
-      "presentation": {
-        "reveal": "always",
-        "panel": "new",
-        "showReuseMessage": false
-      },
-      "detail": "Run pre-push validation (build, test, biome ci) inside Dev Container via devcontainer exec"
+      "detail": "Run pre-commit formatting and linting inside Dev Container via devcontainer exec"
     },
     {
       "type": "shell",
