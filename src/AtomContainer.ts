@@ -17,7 +17,7 @@ function hasListener(
   event: keyof AtomEvents<unknown>,
   listener: unknown,
 ): boolean {
-  // listeners() allocates an array, and a new member has no listeners.
+  // listeners() allocates an array.
   return (
     member.listenerCount(event) > 0 && (member.listeners(event) as unknown[]).includes(listener)
   );
@@ -159,14 +159,12 @@ export class AtomContainer<
 
   /**
    * Entry i holds the changes from history state i - 1 to state i. Entry 0
-   * is never read, because undo cannot move before state 0. addHistory()
-   * keeps it empty, so it holds no references to discarded values.
+   * is never read, because undo cannot move before state 0.
    */
   private _history: HistoryEntry[] = [];
 
   /**
    * Values at the current history state of the atoms written since then.
-   * Created on the first record, so a container without history holds no map.
    */
   private _pendingChanges: Map<Atom<unknown>, unknown> | undefined;
 
@@ -375,8 +373,7 @@ export class AtomContainer<
         changes.push(atom, valueFrom, value);
       }
     }
-    // slice() drops the spare capacity of push(), which the history entry
-    // would retain.
+    // An array that push() fills retains spare capacity.
     return changes.slice();
   }
 
@@ -476,16 +473,13 @@ export class AtomContainer<
    */
   private restoreHistory(changes: HistoryEntry, side: "valueFrom" | "value") {
     // Merge into one target per atom, so each atom emits at most one change.
-    // The merge also keeps atoms that a throwing listener leaves unwritten in
-    // the pending changes.
     this._pendingChanges ??= new Map();
     const pending = this._pendingChanges;
     const offset = side === "valueFrom" ? 1 : 2;
     for (let i = 0; i < changes.length; i += 3) {
       pending.set(changes[i] as Atom<unknown>, changes[i + offset]);
     }
-    // Copy the targets, because listeners can add or clear pending changes
-    // during the writes.
+    // Listeners can add or clear pending changes during the writes.
     const atoms = [...pending.keys()];
     const targets = [...pending.values()];
     for (let i = 0; i < atoms.length; i++) {
@@ -566,7 +560,7 @@ export class AtomContainer<
   }
 
   private applyObject(obj: object): void {
-    // Read every value before the first write, because a listener can change obj.
+    // A listener can change obj during the writes.
     const keys = Object.keys(obj);
     const values = Object.values(obj);
     for (let i = 0; i < keys.length; i++) {
