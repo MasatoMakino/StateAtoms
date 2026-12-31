@@ -47,6 +47,18 @@ describe("AtomContainer.dispose", () => {
     expect(parent.child.hidden.eventNames()).toEqual([]);
   });
 
+  it("removes the link from each nested member to its containers, so a member that outlives the tree does not reach it", () => {
+    const parent = new ParentContainer();
+    const { count } = parent.child;
+
+    parent.dispose();
+    const spy = vi.fn();
+    parent.on("change", spy);
+    count.value = 1;
+
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it("removes the subscribers of the container so that disposed state stops notifying them", () => {
     const parent = new ParentContainer();
     parent.on("change", vi.fn());

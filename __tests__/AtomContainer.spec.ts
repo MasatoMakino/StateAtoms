@@ -33,6 +33,40 @@ describe("AtomContainer - Hierarchical state management with event propagation a
     expect(spyAddHistory).toHaveBeenCalled();
   });
 
+  it("reports a change of a shared atom to every container that holds it, because each container serves its own listeners", () => {
+    const shared = new Atom(0);
+    class Holder extends AtomContainer {
+      readonly shared = shared;
+      constructor() {
+        super();
+        this.connectMemberAtoms();
+      }
+    }
+    const spies = [vi.fn(), vi.fn(), vi.fn()];
+    for (const spy of spies) {
+      new Holder().on("change", spy);
+    }
+
+    shared.value = 1;
+    for (const spy of spies) {
+      expect(spy).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("keeps reporting and recording changes after removeAllListeners() on a member, so UI cleanup cannot break the container", () => {
+    const container = new SimpleAtomContainer({ useHistory: true });
+    const spy = vi.fn();
+    container.on("change", spy);
+
+    container.atom1.removeAllListeners();
+    container.atom1.value = 5;
+    container.atom1.emit("addHistory");
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    container.undo();
+    expect(container.atom1.value).toBe(1);
+  });
+
   it("should serialize all atom values to a plain object with toObject()", () => {
     const atomContainer = new SimpleAtomContainer();
     expect(atomContainer.toObject()).toEqual({ atom1: 1, atom2: 2 });

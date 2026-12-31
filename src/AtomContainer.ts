@@ -1,27 +1,10 @@
-import EventEmitter from "eventemitter3";
+import type EventEmitter from "eventemitter3";
 import { Atom } from "./Atom.js";
 import type { AtomEventArgs } from "./AtomEventArgs.js";
 import type { AtomEvents } from "./AtomEvents.js";
+import { AtomNode } from "./AtomNode.js";
+import { History } from "./History.js";
 import { InitValidationHelper } from "./utils/InitValidationHelper.js";
-
-/**
- * Changes from one history state to the next, as flat
- * `atom, valueFrom, value` triples to keep memory per entry small.
- */
-type HistoryEntry = readonly unknown[];
-
-const EMPTY_HISTORY_ENTRY: HistoryEntry = [];
-
-function hasListener(
-  member: Atom<unknown> | AtomContainer,
-  event: keyof AtomEvents<unknown>,
-  listener: unknown,
-): boolean {
-  // listeners() allocates an array.
-  return (
-    member.listenerCount(event) > 0 && (member.listeners(event) as unknown[]).includes(listener)
-  );
-}
 
 /**
  * Configuration options for AtomContainer instances.
@@ -147,7 +130,7 @@ export type AtomContainerOptions = AtomContainerOptionsModern | AtomContainerOpt
 export class AtomContainer<
   DataType = unknown,
   EventTypes extends AtomEvents<unknown> = AtomEvents<unknown>,
-> extends EventEmitter<EventTypes | AtomEvents<unknown>> {
+> extends AtomNode<EventTypes | AtomEvents<unknown>> {
   /**
    * Determines whether a parent container excludes this container from
    * `toObject()` and `toJson()` output. Restore and history include it.
@@ -157,46 +140,7 @@ export class AtomContainer<
    */
   readonly skipSerialization: boolean;
 
-  /**
-   * Entry i holds the changes from history state i - 1 to state i. Entry 0
-   * is never read, because undo cannot move before state 0.
-   */
-  private _history: HistoryEntry[] = [];
-
-  /**
-   * Values at the current history state of the atoms written since then.
-   */
-  private _pendingChanges: Map<Atom<unknown>, unknown> | undefined;
-
-  private _historyIndex = -1;
-  private _useHistory: boolean;
-  private _maxHistory: number;
-
-  /**
-   * Nesting depth of running history operations.
-   * Only the outermost operation emits historyChange.
-   */
-  private _historyOperationDepth = 0;
-
-  private _beforeChangeListener = (arg: AtomEventArgs<unknown>) => {
-    // Record before the write, so a listener that throws or writes again
-    // cannot hide a change from history.
-    if (this._useHistory) {
-      this._pendingChanges ??= new Map();
-      if (!this._pendingChanges.has(arg.from)) {
-        this._pendingChanges.set(arg.from, arg.valueFrom);
-      }
-    }
-    this.emit("beforeChange", arg);
-  };
-
-  private _changeListener = (arg: AtomEventArgs<unknown>) => {
-    this.emit("change", arg);
-  };
-
-  private _addHistoryListener = () => {
-    this.emit("addHistory");
-  };
+  private readonly _history: History | undefined;
 
   private readonly _initValidator = new InitValidationHelper(this.constructor.name);
 
@@ -220,16 +164,16 @@ export class AtomContainer<
       (options as AtomContainerOptionsLegacy)?.isSkipSerialization ??
       false;
     const useHistory = options?.useHistory ?? false;
-    this._useHistory = useHistory !== false;
-    this._maxHistory = typeof useHistory === "object" ? useHistory.maxHistory : Infinity;
-    if (
-      this._maxHistory !== Infinity &&
-      !(Number.isInteger(this._maxHistory) && this._maxHistory >= 1)
-    ) {
-      throw new RangeError(
-        `maxHistory must be a positive integer or Infinity: ${this._maxHistory}`,
-      );
+    const maxHistory = typeof useHistory === "object" ? useHistory.maxHistory : Infinity;
+    if (maxHistory !== Infinity && !(Number.isInteger(maxHistory) && maxHistory >= 1)) {
+      throw new RangeError(`maxHistory must be a positive integer or Infinity: ${maxHistory}`);
     }
+    this._history =
+      useHistory === false
+        ? undefined
+        : new History(maxHistory, () => {
+            this.emit("historyChange");
+          });
   }
 
   /**
@@ -283,48 +227,48 @@ export class AtomContainer<
   }
 
   /**
-   * Registers every Atom and AtomContainer member for event re-emission.
+   * Links every Atom and AtomContainer member to this container, so that the
+   * container re-emits their events.
    */
   protected addMembers() {
-    for (const value of Object.values(this)) {
-      if (value instanceof Atom || value instanceof AtomContainer) {
-        this.add(value);
-      }
-    }
+    this.linkMembers(
+      Object.values(this).filter(
+        (value) => value instanceof Atom || value instanceof AtomContainer,
+      ),
+    );
   }
-
-  private add(value: Atom<unknown> | AtomContainer) {
-    if (!hasListener(value, "beforeChange", this._beforeChangeListener)) {
-      value.on("beforeChange", this._beforeChangeListener);
-    }
-
-    if (!hasListener(value, "change", this._changeListener)) {
-      value.on("change", this._changeListener);
-    }
-
-    if (!hasListener(value, "addHistory", this._addHistoryListener)) {
-      value.on("addHistory", this._addHistoryListener);
-    }
-  }
-
-  private _historyListener = () => {
-    this.addHistory();
-  };
 
   /**
-   * Starts history if it is enabled: listens for `addHistory` and records
-   * the initial entry. Later calls do nothing.
+   * Records the initial history entry if history is enabled. Later calls do
+   * nothing.
    */
   protected initHistory() {
-    if (!this._useHistory) {
-      return;
-    }
+    this._history?.start();
+  }
 
-    const addHistoryListeners = this.listeners("addHistory");
-    if (!addHistoryListeners.includes(this._historyListener)) {
-      this.on("addHistory", this._historyListener);
+  override emit<T extends EventEmitter.EventNames<EventTypes | AtomEvents<unknown>>>(
+    event: T,
+    ...args: EventEmitter.EventArgs<EventTypes | AtomEvents<unknown>, T>
+  ): boolean {
+    if (event === "addHistory" && this._history?.isStarted) {
       this.addHistory();
     }
+    return super.emit(event, ...args);
+  }
+
+  protected override dispatchChange<T>(
+    event: "beforeChange" | "change",
+    from: Atom<T>,
+    value: T,
+    valueFrom: T,
+    args?: AtomEventArgs<T>,
+  ): AtomEventArgs<T> | undefined {
+    if (event === "beforeChange") {
+      // Record before the write, so a listener that throws or writes again
+      // cannot hide a change from history.
+      this._history?.record(from as Atom<unknown>, valueFrom);
+    }
+    return super.dispatchChange(event, from, value, valueFrom, args);
   }
 
   /**
@@ -342,39 +286,7 @@ export class AtomContainer<
    */
   public addHistory() {
     this._initValidator.validateInitialized("addHistory");
-    if (!this._useHistory) {
-      return;
-    }
-
-    this.trackHistoryChange(() => {
-      this._historyIndex++;
-      this._history.length = this._historyIndex;
-      this._history.push(
-        this._historyIndex === 0 ? EMPTY_HISTORY_ENTRY : this.collectPendingChanges(),
-      );
-      this._pendingChanges?.clear();
-      if (this._history.length > this._maxHistory) {
-        this._history.shift();
-        this._historyIndex--;
-        this._history[0] = EMPTY_HISTORY_ENTRY;
-      }
-    });
-  }
-
-  private collectPendingChanges(): HistoryEntry {
-    const pending = this._pendingChanges;
-    if (pending === undefined || pending.size === 0) {
-      return EMPTY_HISTORY_ENTRY;
-    }
-    const changes: unknown[] = [];
-    for (const [atom, valueFrom] of pending) {
-      const value = atom.value;
-      if (value !== valueFrom) {
-        changes.push(atom, valueFrom, value);
-      }
-    }
-    // An array that push() fills retains spare capacity.
-    return changes.slice();
+    this._history?.add();
   }
 
   /**
@@ -386,7 +298,7 @@ export class AtomContainer<
    * @since 0.2.3
    */
   public canUndo(): boolean {
-    return this._useHistory && this._historyIndex > 0;
+    return this._history?.canUndo ?? false;
   }
 
   /**
@@ -398,30 +310,7 @@ export class AtomContainer<
    * @since 0.2.3
    */
   public canRedo(): boolean {
-    return this._useHistory && this._historyIndex < this._history.length - 1;
-  }
-
-  /**
-   * Runs a history operation and emits historyChange once when the history
-   * index or the history length differs after the outermost operation.
-   */
-  private trackHistoryChange(operation: () => void) {
-    const index = this._historyIndex;
-    const length = this._history.length;
-    this._historyOperationDepth++;
-    try {
-      operation();
-    } finally {
-      // Restore the depth when a change listener throws, so later operations
-      // still emit historyChange. The exception propagates to the caller.
-      this._historyOperationDepth--;
-    }
-    if (
-      this._historyOperationDepth === 0 &&
-      (index !== this._historyIndex || length !== this._history.length)
-    ) {
-      this.emit("historyChange");
-    }
+    return this._history?.canRedo ?? false;
   }
 
   /**
@@ -434,15 +323,7 @@ export class AtomContainer<
    */
   public undo() {
     this._initValidator.validateInitialized("undo");
-    if (!this.canUndo()) {
-      return;
-    }
-
-    this.trackHistoryChange(() => {
-      const changes = this._history[this._historyIndex];
-      this._historyIndex--;
-      this.restoreHistory(changes, "valueFrom");
-    });
+    this._history?.undo();
   }
 
   /**
@@ -455,36 +336,7 @@ export class AtomContainer<
    */
   public redo() {
     this._initValidator.validateInitialized("redo");
-    if (!this.canRedo()) {
-      return;
-    }
-
-    this.trackHistoryChange(() => {
-      this._historyIndex++;
-      this.restoreHistory(this._history[this._historyIndex], "value");
-    });
-  }
-
-  /**
-   * Reverts the pending changes, then applies one history entry.
-   *
-   * @param changes - The history entry to apply
-   * @param side - `valueFrom` to undo the entry, `value` to redo it
-   */
-  private restoreHistory(changes: HistoryEntry, side: "valueFrom" | "value") {
-    // Merge into one target per atom, so each atom emits at most one change.
-    this._pendingChanges ??= new Map();
-    const pending = this._pendingChanges;
-    const offset = side === "valueFrom" ? 1 : 2;
-    for (let i = 0; i < changes.length; i += 3) {
-      pending.set(changes[i] as Atom<unknown>, changes[i + offset]);
-    }
-    // Listeners can add or clear pending changes during the writes.
-    const atoms = [...pending.keys()];
-    const targets = [...pending.values()];
-    for (let i = 0; i < atoms.length; i++) {
-      atoms[i].value = targets[i];
-    }
+    this._history?.redo();
   }
 
   /**
@@ -598,14 +450,11 @@ export class AtomContainer<
   load(obj: Partial<DataType>) {
     this._initValidator.validateInitialized("load");
     this.assertRestorable(obj, []);
-    this.trackHistoryChange(() => {
-      if (this._useHistory) {
-        this._history = [];
-        this._historyIndex = -1;
-      }
+    if (this._history === undefined) {
       this.applyObject(obj as object);
-      this.addHistory();
-    });
+      return;
+    }
+    this._history.reset(() => this.applyObject(obj as object));
   }
 
   /**
@@ -615,9 +464,10 @@ export class AtomContainer<
    * The container owns its members. `dispose()` also disposes each member
    * `Atom` and `AtomContainer`, including members marked with
    * `skipSerialization`. It removes every listener on this container,
-   * including the listener of a parent container.
+   * and the link to a parent container.
    *
-   * A shared member loses the listeners of its other containers and UI code.
+   * A shared member loses the links to its other containers and the listeners
+   * of UI code.
    * This is the designed behavior.
    *
    * `dispose()` reaches only the members that the container holds when you
@@ -627,12 +477,12 @@ export class AtomContainer<
    *
    * @since 0.3.1
    */
-  dispose(): void {
+  override dispose(): void {
     for (const value of Object.values(this)) {
       if (value instanceof Atom || value instanceof AtomContainer) {
         value.dispose();
       }
     }
-    this.removeAllListeners();
+    super.dispose();
   }
 }

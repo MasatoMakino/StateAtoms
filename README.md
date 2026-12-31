@@ -313,12 +313,13 @@ Some values need none of serialization, restore, and history. Examples are crede
 
 ### Disposing State
 
-`dispose()` prevents memory leaks. A container adds listeners to its member atoms, so a member atom references the container. If code outside the container still references a member atom, that atom keeps the container alive. When you discard state, call `dispose()` on the root container.
+`dispose()` prevents memory leaks. A container links its member atoms to itself, so a member atom references the container. If code outside the container still references a member atom, that atom keeps the container alive. When you discard state, call `dispose()` on the root container.
 
 A container owns its members. `dispose()` on a container does the following:
 
 - Calls `dispose()` on every member `Atom` and `AtomContainer` at every nesting level, including members marked with `skipSerialization`.
 - Removes every listener on each member and on the container itself, including listeners that your UI code added.
+- Removes the links between the members and their containers.
 
 ```typescript
 const state = new AppContainerWithRuntimeState();
@@ -328,7 +329,7 @@ state.on("change", render);
 state.dispose();
 ```
 
-`dispose()` destroys sharing. A shared atom or container loses the listeners of its other containers and UI code. This is the designed behavior. After `dispose()`, discard the container and its members.
+`dispose()` destroys sharing. A shared atom or container loses the links to its other containers and the listeners of UI code. This is the designed behavior. After `dispose()`, discard the container and its members.
 
 #### Replacing a Member Atom
 
@@ -403,7 +404,7 @@ EventTypes defaults to `AtomEvents<unknown>` due to the dynamic nature of event 
 - `addHistory`: Emitted when history entry is added. Propagated from child atoms/containers
 - `historyChange`: Emitted after the history index or length changes. Not propagated to parent containers
 
-A container re-emits an event of a member as soon as the member emits it. The listeners of a parent therefore run before the listeners that you add to its child after the parent connects the child.
+A container re-emits an event of a member as soon as the member emits it. The listeners of a parent run before the listeners of its child. `removeAllListeners()` on a member removes only your listeners. The container still receives the events of the member.
 
 **Event Handling Examples:**
 

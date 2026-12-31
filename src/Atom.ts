@@ -1,5 +1,5 @@
-import EventEmitter from "eventemitter3";
 import type { AtomEvents } from "./AtomEvents.js";
+import { AtomNode } from "./AtomNode.js";
 
 /**
  * Configuration options for Atom instances.
@@ -83,7 +83,7 @@ export type AtomOptions = AtomOptionsModern | AtomOptionsLegacy;
  * @since 0.1.0
  * @see {@link https://github.com/MasatoMakino/StateAtoms/blob/main/docs/ui-integration-patterns.md | UI Integration Patterns} for comprehensive UI integration examples
  */
-export class Atom<T> extends EventEmitter<AtomEvents<T>> {
+export class Atom<T> extends AtomNode<AtomEvents<T>> {
   protected _value: T;
 
   /**
@@ -149,25 +149,12 @@ export class Atom<T> extends EventEmitter<AtomEvents<T>> {
   /**
    * Writes the new value. Emits `beforeChange` before the write and `change`
    * after it. The value setter calls this method after change detection.
-   * Subclasses can override this method.
+   * Subclasses can override this method. An override must call
+   * `super.updateValue()`, because containers record history here.
    */
   protected updateValue(oldValue: T, newValue: T) {
-    // Do not share one object: a listener can write to its argument.
-    this.emit("beforeChange", { from: this, value: newValue, valueFrom: oldValue });
+    this.dispatchChange("beforeChange", this, newValue, oldValue);
     this._value = newValue;
-    this.emit("change", { from: this, value: newValue, valueFrom: oldValue });
-  }
-
-  /**
-   * Removes every listener on this atom to prevent memory leaks.
-   *
-   * The removal includes listeners of other containers and UI code that share
-   * this atom. This is the designed behavior. Discard the atom after
-   * `dispose()`.
-   *
-   * @since 0.3.1
-   */
-  dispose(): void {
-    this.removeAllListeners();
+    this.dispatchChange("change", this, newValue, oldValue);
   }
 }

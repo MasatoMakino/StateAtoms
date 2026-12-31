@@ -60,4 +60,21 @@ describe("AtomContainer - Event Propagation Order Specification", () => {
       expect(eventOrder).toEqual(expectedOrder);
     });
   });
+
+  it("parent listeners run before a listener that the child got before the parent connected it, so the order does not depend on the construction order", () => {
+    const eventOrder: string[] = [];
+    const child = new SimpleAtomContainer();
+    child.on("change", () => eventOrder.push("child"));
+    class LateParent extends AtomContainer {
+      child = child;
+      constructor() {
+        super();
+        this.connectMemberAtoms();
+      }
+    }
+    new LateParent().on("change", () => eventOrder.push("parent"));
+
+    child.atom1.value = 999;
+    expect(eventOrder).toEqual(["parent", "child"]);
+  });
 });
