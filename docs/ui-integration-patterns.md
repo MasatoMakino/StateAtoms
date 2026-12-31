@@ -374,9 +374,7 @@ setTimeout(() => {
 
 ```typescript
 const sharedAtom = new Atom("shared value");
-const inputs = document.querySelectorAll(
-  ".synchronized-input",
-) as NodeListOf<HTMLInputElement>;
+const inputs = document.querySelectorAll(".synchronized-input") as NodeListOf<HTMLInputElement>;
 
 inputs.forEach((input, index) => {
   // User input → Atom
@@ -636,11 +634,9 @@ const UIBindings = {
   searchInput: (atom: Atom<string>, input: HTMLInputElement) =>
     createTextInputBinding(atom, input, "debounce"),
 
-  numberRange: (atom: Atom<number>, range: HTMLInputElement) =>
-    createRangeBinding(atom, range),
+  numberRange: (atom: Atom<number>, range: HTMLInputElement) => createRangeBinding(atom, range),
 
-  selection: (atom: Atom<string>, select: HTMLSelectElement) =>
-    createSelectBinding(atom, select),
+  selection: (atom: Atom<string>, select: HTMLSelectElement) => createSelectBinding(atom, select),
 };
 
 // Usage: Consistent patterns enforced by code, not documentation

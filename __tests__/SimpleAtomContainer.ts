@@ -1,8 +1,4 @@
-import {
-  Atom,
-  AtomContainer,
-  type AtomContainerOptions,
-} from "../src/index.js";
+import { Atom, AtomContainer, type AtomContainerOptions } from "../src/index.js";
 
 export class SimpleAtomContainer extends AtomContainer {
   readonly atom1 = new Atom(1);

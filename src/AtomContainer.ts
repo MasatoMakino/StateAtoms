@@ -72,8 +72,7 @@ export type AtomContainerOptionsLegacy = {
  *
  * @since 0.1.0
  */
-export type AtomContainerOptions =
-  AtomContainerOptionsModern | AtomContainerOptionsLegacy;
+export type AtomContainerOptions = AtomContainerOptionsModern | AtomContainerOptionsLegacy;
 
 /**
  * Holds Atoms and AtomContainers as members and re-emits their
@@ -184,9 +183,7 @@ export class AtomContainer<
     this.emit("addHistory");
   };
 
-  private readonly _initValidator = new InitValidationHelper(
-    this.constructor.name,
-  );
+  private readonly _initValidator = new InitValidationHelper(this.constructor.name);
 
   private _childContainerKeys: string[] | undefined;
 
@@ -209,8 +206,7 @@ export class AtomContainer<
       false;
     const useHistory = options?.useHistory ?? false;
     this._useHistory = useHistory !== false;
-    this._maxHistory =
-      typeof useHistory === "object" ? useHistory.maxHistory : Infinity;
+    this._maxHistory = typeof useHistory === "object" ? useHistory.maxHistory : Infinity;
     if (
       this._maxHistory !== Infinity &&
       !(Number.isInteger(this._maxHistory) && this._maxHistory >= 1)
@@ -517,18 +513,14 @@ export class AtomContainer<
 
   private assertRestorable(obj: unknown, path: string[]): void {
     if (obj === undefined || obj === null) {
-      const target =
-        path.length === 0 ? "The input" : `The value for "${path.join(".")}"`;
+      const target = path.length === 0 ? "The input" : `The value for "${path.join(".")}"`;
       throw new TypeError(`${target} is ${obj}. A container needs an object.`);
     }
     const keys = this._childContainerKeys ?? this.findChildContainerKeys();
     for (const key of keys) {
       const value = (obj as Record<string, unknown>)[key];
       // Only an undefined value needs the own-property check, which allocates.
-      if (
-        value === undefined &&
-        Object.getOwnPropertyDescriptor(obj, key) === undefined
-      ) {
+      if (value === undefined && Object.getOwnPropertyDescriptor(obj, key) === undefined) {
         continue;
       }
       const member = (this as Record<string, unknown>)[key];
