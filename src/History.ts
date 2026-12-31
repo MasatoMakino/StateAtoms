@@ -177,5 +177,13 @@ export class History {
     for (let i = 0; i < atoms.length; i++) {
       atoms[i].value = targets[i];
     }
+    // Keep only the atoms that a listener changed. Otherwise, each further undo
+    // writes the atoms of every earlier undo again.
+    // forEach() allocates no array per entry.
+    pending.forEach((value, atom) => {
+      if (atom.value === value) {
+        pending.delete(atom);
+      }
+    });
   }
 }

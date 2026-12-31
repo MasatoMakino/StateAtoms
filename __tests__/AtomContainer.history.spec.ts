@@ -142,6 +142,23 @@ describe("AtomContainer.history - Undo/redo state management and history clearin
     expect(container.atom2.value).toBe(2);
   });
 
+  it("reverts unrecorded changes to an atom that the previous undo restored, so undo and redo always land on a recorded state", () => {
+    const container = new SimpleAtomContainer({ useHistory: true });
+    container.atom1.value = 10;
+    container.addHistory();
+    container.atom1.value = 20;
+    container.addHistory();
+
+    container.undo();
+    container.atom1.value = 99;
+    container.undo();
+    expect(container.atom1.value).toBe(1);
+
+    container.atom1.value = 99;
+    container.redo();
+    expect(container.atom1.value).toBe(10);
+  });
+
   it("restores the child's recorded state after parent undo and redo change child atoms, because parent and child histories are separate", () => {
     const parent = new ParentWithHistoryChild();
     const { child } = parent;
