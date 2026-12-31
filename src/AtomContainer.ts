@@ -10,6 +10,19 @@ import { InitValidationHelper } from "./utils/InitValidationHelper.js";
  */
 type HistoryEntry = readonly unknown[];
 
+const EMPTY_HISTORY_ENTRY: HistoryEntry = [];
+
+function hasListener(
+  member: Atom<unknown> | AtomContainer,
+  event: keyof AtomEvents<unknown>,
+  listener: unknown,
+): boolean {
+  // listeners() allocates an array.
+  return (
+    member.listenerCount(event) > 0 && (member.listeners(event) as unknown[]).includes(listener)
+  );
+}
+
 /**
  * Configuration options for AtomContainer instances.
  *
@@ -146,15 +159,14 @@ export class AtomContainer<
 
   /**
    * Entry i holds the changes from history state i - 1 to state i. Entry 0
-   * is never read, because undo cannot move before state 0. addHistory()
-   * empties it to release references after it discards the oldest entry.
+   * is never read, because undo cannot move before state 0.
    */
   private _history: HistoryEntry[] = [];
 
   /**
    * Values at the current history state of the atoms written since then.
    */
-  private _pendingChanges = new Map<Atom<unknown>, unknown>();
+  private _pendingChanges: Map<Atom<unknown>, unknown> | undefined;
 
   private _historyIndex = -1;
   private _useHistory: boolean;
@@ -169,8 +181,11 @@ export class AtomContainer<
   private _beforeChangeListener = (arg: AtomEventArgs<unknown>) => {
     // Record before the write, so a listener that throws or writes again
     // cannot hide a change from history.
-    if (this._useHistory && !this._pendingChanges.has(arg.from)) {
-      this._pendingChanges.set(arg.from, arg.valueFrom);
+    if (this._useHistory) {
+      this._pendingChanges ??= new Map();
+      if (!this._pendingChanges.has(arg.from)) {
+        this._pendingChanges.set(arg.from, arg.valueFrom);
+      }
     }
     this.emit("beforeChange", arg);
   };
@@ -279,19 +294,15 @@ export class AtomContainer<
   }
 
   private add(value: Atom<unknown> | AtomContainer) {
-    const beforeChangeListeners = value.listeners("beforeChange");
-    const changeListeners = value.listeners("change");
-    const addHistoryListeners = value.listeners("addHistory");
-
-    if (!beforeChangeListeners.includes(this._beforeChangeListener)) {
+    if (!hasListener(value, "beforeChange", this._beforeChangeListener)) {
       value.on("beforeChange", this._beforeChangeListener);
     }
 
-    if (!changeListeners.includes(this._changeListener)) {
+    if (!hasListener(value, "change", this._changeListener)) {
       value.on("change", this._changeListener);
     }
 
-    if (!addHistoryListeners.includes(this._addHistoryListener)) {
+    if (!hasListener(value, "addHistory", this._addHistoryListener)) {
       value.on("addHistory", this._addHistoryListener);
     }
   }
@@ -337,21 +348,33 @@ export class AtomContainer<
 
     this.trackHistoryChange(() => {
       this._historyIndex++;
-      this._history.splice(this._historyIndex);
-      const changes: unknown[] = [];
-      for (const [atom, valueFrom] of this._pendingChanges) {
-        if (atom.value !== valueFrom) {
-          changes.push(atom, valueFrom, atom.value);
-        }
-      }
-      this._history.push(changes);
-      this._pendingChanges = new Map();
+      this._history.length = this._historyIndex;
+      this._history.push(
+        this._historyIndex === 0 ? EMPTY_HISTORY_ENTRY : this.collectPendingChanges(),
+      );
+      this._pendingChanges?.clear();
       if (this._history.length > this._maxHistory) {
         this._history.shift();
         this._historyIndex--;
+        this._history[0] = EMPTY_HISTORY_ENTRY;
       }
-      this._history[0] = [];
     });
+  }
+
+  private collectPendingChanges(): HistoryEntry {
+    const pending = this._pendingChanges;
+    if (pending === undefined || pending.size === 0) {
+      return EMPTY_HISTORY_ENTRY;
+    }
+    const changes: unknown[] = [];
+    for (const [atom, valueFrom] of pending) {
+      const value = atom.value;
+      if (value !== valueFrom) {
+        changes.push(atom, valueFrom, value);
+      }
+    }
+    // An array that push() fills retains spare capacity.
+    return changes.slice();
   }
 
   /**
@@ -450,16 +473,17 @@ export class AtomContainer<
    */
   private restoreHistory(changes: HistoryEntry, side: "valueFrom" | "value") {
     // Merge into one target per atom, so each atom emits at most one change.
-    const targets = new Map(this._pendingChanges);
+    this._pendingChanges ??= new Map();
+    const pending = this._pendingChanges;
     const offset = side === "valueFrom" ? 1 : 2;
     for (let i = 0; i < changes.length; i += 3) {
-      targets.set(changes[i] as Atom<unknown>, changes[i + offset]);
+      pending.set(changes[i] as Atom<unknown>, changes[i + offset]);
     }
-    // Targets are the values at the new history state. Seeding them keeps
-    // atoms that a throwing listener leaves unwritten in the pending changes.
-    this._pendingChanges = new Map(targets);
-    for (const [atom, value] of targets) {
-      atom.value = value;
+    // Listeners can add or clear pending changes during the writes.
+    const atoms = [...pending.keys()];
+    const targets = [...pending.values()];
+    for (let i = 0; i < atoms.length; i++) {
+      atoms[i].value = targets[i];
     }
   }
 
@@ -470,11 +494,14 @@ export class AtomContainer<
    */
   toObject(): DataType {
     const obj = {} as Record<string, unknown>;
-    for (const [key, value] of Object.entries(this)) {
-      if (value instanceof AtomContainer && !value.skipSerialization) {
-        obj[key] = value.toObject();
-      } else if (value instanceof Atom && !value.skipSerialization) {
-        obj[key] = value.value;
+    for (const key of Object.keys(this)) {
+      const member = (this as Record<string, unknown>)[key];
+      if (member instanceof Atom) {
+        if (!member.skipSerialization) {
+          obj[key] = member.value;
+        }
+      } else if (member instanceof AtomContainer && !member.skipSerialization) {
+        obj[key] = member.toObject();
       }
     }
     return obj as DataType;
@@ -533,13 +560,16 @@ export class AtomContainer<
   }
 
   private applyObject(obj: object): void {
-    for (const [key, value] of Object.entries(obj)) {
-      const member = (this as Record<typeof key, unknown>)[key];
-      if (member instanceof AtomContainer) {
+    // A listener can change obj during the writes.
+    const keys = Object.keys(obj);
+    const values = Object.values(obj);
+    for (let i = 0; i < keys.length; i++) {
+      const member = (this as Record<string, unknown>)[keys[i]];
+      if (member instanceof Atom) {
+        member.value = values[i];
+      } else if (member instanceof AtomContainer) {
         member._initValidator.validateInitialized("fromObject");
-        member.applyObject(value);
-      } else if (member instanceof Atom) {
-        member.value = value;
+        member.applyObject(values[i]);
       }
     }
   }
